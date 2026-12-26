@@ -239,6 +239,7 @@
       cyan: buildGlowSprite(PALETTE.cyan, 128),
       teal: buildGlowSprite(PALETTE.teal, 128),
       crimson: buildGlowSprite(PALETTE.crimson, 128),
+      purple: buildGlowSprite([185, 115, 255], 128),
       amber: buildGlowSprite(PALETTE.amber, 128),
       gold: buildGlowSprite(PALETTE.gold, 128),
       red: buildGlowSprite(PALETTE.redBeacon, 64),
@@ -1128,7 +1129,7 @@
       /* Localized cloud bloom */
       ctx.globalAlpha = Math.min(0.85, lightning.intensity * 0.75);
       const lr = Math.max(width, height) * 0.5;
-      const flashSprite = lightning.color === PALETTE.cyan ? glowSprites.cyan : glowSprites.crimson;
+      const flashSprite = lightning.color === PALETTE.cyan ? glowSprites.cyan : glowSprites.purple;
       ctx.drawImage(flashSprite, width * lightning.x - lr, height * lightning.y - lr, lr * 2, lr * 2);
 
       /* Jagged forked lightning bolts */
