@@ -834,66 +834,7 @@ a:hover {
   .identity-meta h1[data-text],
   .identity-meta h1[data-text]::before,
   .identity-meta h1[data-text]::after,
-  /* MakingSoftware-style cobalt registration ring + subtle crosshair ticks */
-[data-theme="bright"] .avatar-frame {
-  border-color: rgba(29, 78, 216, 0.55);
-  box-shadow:
-    0 0 0 3px rgba(29, 78, 216, 0.08),
-    0 2px 8px rgba(17, 24, 39, 0.08);
-}
-
-[data-theme="bright"] .theme-btn,
-[data-theme="bright"] .writeup-toggle {
-  border-color: rgba(17, 24, 39, 0.35);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(17, 24, 39, 0.08),
-    0 1px 2px rgba(17, 24, 39, 0.06);
-}
-
-[data-theme="bright"] .theme-btn[aria-pressed="true"] {
-  background: var(--accent);
-  color: #ffffff;
-  border-color: #1e40af;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 1px 3px rgba(29, 78, 216, 0.3);
-}
-
-[data-theme="bright"] .section-heading {
-  border-bottom-color: rgba(17, 24, 39, 0.78);
-}
-
-[data-theme="bright"] .section-heading h2::after {
-  content: "SPEC";
-  display: inline-block;
-  margin-left: 8px;
-  vertical-align: super;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  color: var(--accent);
-}
-
-[data-theme="bright"] .site-footer {
-  border-top: 2px dotted rgba(17, 24, 39, 0.25);
-  padding-top: 16px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  [data-theme="bright"] .entry-item:hover {
-    border-bottom-color: rgba(29, 78, 216, 0.4);
-  }
-
-  [data-theme="bright"] .entry-item:hover .entry-title {
-    color: var(--accent);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-}
-
-[data-theme="cyberpunk"] .avatar-frame {
+  [data-theme="cyberpunk"] .avatar-frame {
     animation: none;
   }
 }
@@ -1504,6 +1445,25 @@ a:hover {
     border-radius: 8px;
   }
 
+  [data-theme="bright"] .page-shell {
+    padding-top: 32px;
+    padding-bottom: 46px;
+  }
+
+  [data-theme="bright"] .page-shell::before,
+  [data-theme="bright"] .page-shell::after {
+    font-size: 0.58rem;
+    right: 12px;
+  }
+
+  [data-theme="bright"] .page-shell::before {
+    top: 8px;
+  }
+
+  [data-theme="bright"] .page-shell::after {
+    bottom: 10px;
+  }
+
   [data-theme="starry"],
   [data-theme="cyberpunk"] {
     --shell-blur: 6px;
@@ -1540,15 +1500,17 @@ a:hover {
 
   .theme-switcher {
     display: flex;
+    flex-wrap: wrap;
     width: 100%;
     justify-content: flex-start;
+    overflow-x: visible;
   }
 
   .theme-btn {
     flex: 0 0 auto;
-    min-height: 36px;
+    min-height: 34px;
     text-align: center;
-    padding: 6px 12px;
+    padding: 5px 11px;
   }
 
   .section-nav {
