@@ -30,6 +30,10 @@
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) return;
 
+  /* Foreground rain canvas rendered ABOVE .page-shell, text, and portrait */
+  const frontCanvas = document.getElementById("cyberpunk-rain-front");
+  const fctx = frontCanvas ? frontCanvas.getContext("2d", { alpha: true }) : null;
+
   /*
    * --------------------------------------------------------------------------
    * TUNING CONSTANTS (Edit these values to customize scene density & mood)
@@ -41,12 +45,14 @@
     RESIZE_DEBOUNCE_MS: 140,
 
     /* Rain layer counts (scaled modestly on narrow mobile viewports) */
-    RAIN_FAR_COUNT: 110,
-    RAIN_MID_COUNT: 76,
-    RAIN_NEAR_COUNT: 34,
-    RAIN_SLANT: -0.17,
-    CURSOR_WIND_RADIUS: 135,
-    CURSOR_WIND_FORCE: 240,
+    RAIN_FAR_COUNT: 120,
+    RAIN_MID_COUNT: 84,
+    RAIN_NEAR_COUNT: 42,
+    RAIN_FRONT_COUNT_DESKTOP: 72,
+    RAIN_FRONT_COUNT_MOBILE: 36,
+    RAIN_SLANT: -0.19,
+    CURSOR_WIND_RADIUS: 145,
+    CURSOR_WIND_FORCE: 260,
 
     /* City elements */
     SIGN_COUNT_DESKTOP: 10,
@@ -60,11 +66,11 @@
     SEARCHLIGHT_SPEED: 0.24,
     SEARCHLIGHT_CURSOR_STRENGTH: 0.22,
 
-    /* Atmospheric pacing (seconds) */
-    LIGHTNING_MIN_SEC: 15,
-    LIGHTNING_MAX_SEC: 30,
-    GLITCH_MIN_SEC: 6,
-    GLITCH_MAX_SEC: 12,
+    /* Atmospheric lightning storm pacing (seconds) */
+    LIGHTNING_MIN_SEC: 4.5,
+    LIGHTNING_MAX_SEC: 9.5,
+    GLITCH_MIN_SEC: 5,
+    GLITCH_MAX_SEC: 10,
 
     /* Particle pool capacities */
     RIPPLE_POOL_SIZE: 48,
@@ -155,11 +161,20 @@
   let billboards = [];
   let avTraffic = [];
   let searchlights = [];
-  let lightning = { timer: 18, intensity: 0, x: 0.5, y: 0.22, secondaryDone: false };
+  let lightning = {
+    timer: 2.2,
+    intensity: 0,
+    x: 0.5,
+    y: 0.16,
+    restrikeTimer: 0,
+    bolts: [],
+    color: PALETTE.cyan
+  };
   let tabPulse = 0;
 
   /* Pre-allocated particle pools (zero per-frame allocations) */
   let rainPool = [];
+  let frontRainPool = [];
   let ripplePool = [];
   let rippleCursor = 0;
   let steamPool = [];
@@ -854,6 +869,23 @@
       rainPool.push(d);
     }
 
+    /* Foreground rain pool rendered ABOVE the portfolio text & portrait */
+    const frontN = width < 640 ? CONFIG.RAIN_FRONT_COUNT_MOBILE : CONFIG.RAIN_FRONT_COUNT_DESKTOP;
+    frontRainPool = [];
+    for (let i = 0; i < frontN; i++) {
+      const rRoll = Math.random();
+      frontRainPool.push({
+        x: rand(-40, width + 80),
+        y: rand(-height, height),
+        speed: rand(980, 1480),
+        length: rand(24, 48),
+        vxOffset: 0,
+        alpha: rand(0.18, 0.42),
+        width: rand(0.95, 1.55),
+        rgb: rRoll < 0.62 ? PALETTE.cyan : rRoll < 0.86 ? [210, 248, 255] : PALETTE.amber
+      });
+    }
+
     ripplePool = Array.from({ length: CONFIG.RIPPLE_POOL_SIZE }, () => ({
       active: false, x: 0, y: 0, rx: 0, maxRx: 0, alpha: 0, rgb: PALETTE.cyan
     }));
@@ -950,6 +982,13 @@
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
 
+    if (frontCanvas && fctx) {
+      frontCanvas.width = Math.round(width * dpr);
+      frontCanvas.height = Math.round(height * dpr);
+      frontCanvas.style.width = `${width}px`;
+      frontCanvas.style.height = `${height}px`;
+    }
+
     horizonY = Math.round(height * 0.87);
 
     if (!glowSprites.cyan) {
@@ -986,6 +1025,57 @@
 
   /*
    * --------------------------------------------------------------------------
+   * PROCEDURAL FORKED LIGHTNING BOLT GENERATOR (Behind Skyline & UI)
+   * --------------------------------------------------------------------------
+   */
+  function buildLightningBranch(startX, startY, endY, spreadX, depth) {
+    const segs = [];
+    const steps = depth === 0 ? 11 : 6;
+    let cx = startX;
+    let cy = startY;
+    const stepY = (endY - startY) / steps;
+
+    for (let i = 0; i < steps; i++) {
+      const nx = cx + rand(-spreadX, spreadX) + (depth === 0 ? rand(-12, 12) : 0);
+      const ny = cy + stepY * rand(0.78, 1.18);
+      segs.push({ x1: cx, y1: cy, x2: nx, y2: ny, w: depth === 0 ? 2.4 : 1.1 });
+
+      if (depth === 0 && i >= 2 && i <= steps - 3 && Math.random() < 0.45) {
+        const branchDir = Math.random() < 0.5 ? -1 : 1;
+        const subSegs = buildLightningBranch(
+          nx,
+          ny,
+          ny + rand(height * 0.08, height * 0.22),
+          spreadX * 0.85,
+          1
+        );
+        for (let j = 0; j < subSegs.length; j++) {
+          subSegs[j].x1 += branchDir * 4 * j;
+          subSegs[j].x2 += branchDir * 4 * (j + 1);
+          segs.push(subSegs[j]);
+        }
+      }
+      cx = nx;
+      cy = ny;
+    }
+    return segs;
+  }
+
+  function triggerLightningStrike(normXOverride) {
+    const startX = (normXOverride !== undefined ? normXOverride : rand(0.12, 0.88)) * width;
+    const startY = rand(0, height * 0.06);
+    const endY = rand(height * 0.36, horizonY * 0.85);
+    lightning.x = startX / Math.max(1, width);
+    lightning.y = rand(0.12, 0.28);
+    lightning.intensity = rand(0.55, 0.88);
+    lightning.restrikeTimer = rand(0.08, 0.14);
+    lightning.color = Math.random() < 0.72 ? PALETTE.cyan : [185, 115, 255];
+    lightning.bolts = buildLightningBranch(startX, startY, endY, width * 0.045, 0);
+    lightning.timer = rand(CONFIG.LIGHTNING_MIN_SEC, CONFIG.LIGHTNING_MAX_SEC);
+  }
+
+  /*
+   * --------------------------------------------------------------------------
    * PER-FRAME RENDERER
    * --------------------------------------------------------------------------
    */
@@ -1008,27 +1098,67 @@
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    /* ---- LAYER 1: Atmospheric Sky & Drifting Smog ---- */
+    /* ---- LAYER 1: Atmospheric Sky, Lightning Storm & Drifting Smog ---- */
     ctx.drawImage(bgSkyCanvas, 0, 0);
 
-    /* Rare distant electrical / substation flash behind clouds */
     if (animate) {
       lightning.timer -= dt;
       if (lightning.timer <= 0) {
-        lightning.intensity = rand(0.11, 0.19);
-        lightning.x = rand(0.18, 0.82);
-        lightning.y = rand(0.12, 0.3);
-        lightning.timer = rand(CONFIG.LIGHTNING_MIN_SEC, CONFIG.LIGHTNING_MAX_SEC);
-      } else if (lightning.intensity > 0) {
-        lightning.intensity = Math.max(0, lightning.intensity - dt * 0.42);
+        triggerLightningStrike();
+      } else {
+        if (lightning.restrikeTimer > 0) {
+          lightning.restrikeTimer -= dt;
+          if (lightning.restrikeTimer <= 0) {
+            lightning.intensity = Math.max(lightning.intensity, rand(0.42, 0.72));
+          }
+        }
+        if (lightning.intensity > 0) {
+          lightning.intensity = Math.max(0, lightning.intensity - dt * 2.4);
+        }
       }
     }
-    if (lightning.intensity > 0.004) {
+
+    if (lightning.intensity > 0.01) {
       ctx.save();
       ctx.globalCompositeOperation = "screen";
-      ctx.globalAlpha = lightning.intensity;
-      const lr = Math.max(width, height) * 0.45;
-      ctx.drawImage(glowSprites.cyan, width * lightning.x - lr, height * lightning.y - lr, lr * 2, lr * 2);
+      /* Sky-wide storm sheet flash */
+      ctx.fillStyle = rgbStr(lightning.color, lightning.intensity * 0.22);
+      ctx.fillRect(0, 0, width, horizonY);
+
+      /* Localized cloud bloom */
+      ctx.globalAlpha = Math.min(0.85, lightning.intensity * 0.75);
+      const lr = Math.max(width, height) * 0.5;
+      const flashSprite = lightning.color === PALETTE.cyan ? glowSprites.cyan : glowSprites.crimson;
+      ctx.drawImage(flashSprite, width * lightning.x - lr, height * lightning.y - lr, lr * 2, lr * 2);
+
+      /* Jagged forked lightning bolts */
+      if (lightning.bolts && lightning.bolts.length) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        /* Outer electric halo */
+        ctx.strokeStyle = rgbStr(lightning.color, Math.min(0.75, lightning.intensity * 0.7));
+        for (let i = 0; i < lightning.bolts.length; i++) {
+          const seg = lightning.bolts[i];
+          ctx.lineWidth = seg.w * 4.2;
+          ctx.beginPath();
+          ctx.moveTo(seg.x1, seg.y1);
+          ctx.lineTo(seg.x2, seg.y2);
+          ctx.stroke();
+        }
+
+        /* Hot white-cyan core */
+        ctx.strokeStyle = `rgba(240, 253, 255, ${Math.min(1, lightning.intensity * 1.15).toFixed(2)})`;
+        for (let i = 0; i < lightning.bolts.length; i++) {
+          const seg = lightning.bolts[i];
+          ctx.lineWidth = seg.w;
+          ctx.beginPath();
+          ctx.moveTo(seg.x1, seg.y1);
+          ctx.lineTo(seg.x2, seg.y2);
+          ctx.stroke();
+        }
+      }
       ctx.restore();
     }
 
@@ -1434,6 +1564,52 @@
       ctx.fillRect(sp.x - 1, sp.y - 1, 2.2, 2.2);
     }
     ctx.restore();
+
+    /* ---- FOREGROUND LAYER: Rain Streaks Falling ABOVE Text & Portrait ---- */
+    if (fctx && frontCanvas) {
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fctx.clearRect(0, 0, width, height);
+
+      const windR2Front = CONFIG.CURSOR_WIND_RADIUS * CONFIG.CURSOR_WIND_RADIUS;
+      const dampFront = animate ? Math.exp(-dt * 4.5) : 1;
+      const flashBoost = lightning.intensity > 0.05 ? 1 + lightning.intensity * 0.65 : 1;
+
+      fctx.lineCap = "round";
+      for (let i = 0; i < frontRainPool.length; i++) {
+        const d = frontRainPool[i];
+        if (animate) {
+          if (pointerActive) {
+            const dx = d.x - smoothPointerX;
+            const dy = d.y - smoothPointerY;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < windR2Front && distSq > 4) {
+              const dist = Math.sqrt(distSq);
+              const force = (1 - dist / CONFIG.CURSOR_WIND_RADIUS) * CONFIG.CURSOR_WIND_FORCE * 1.15;
+              d.vxOffset += (dx / dist) * force * dt + pointerVelX * 0.14 * dt;
+            }
+          }
+          d.vxOffset *= dampFront;
+          d.x += (d.speed * CONFIG.RAIN_SLANT + d.vxOffset) * dt;
+          d.y += d.speed * dt;
+          if (d.y > height + 60) {
+            d.y = rand(-90, -20);
+            d.x = rand(-40, width + 100);
+            d.vxOffset = 0;
+          }
+        }
+
+        const vxRatio = CONFIG.RAIN_SLANT + d.vxOffset / Math.max(200, d.speed);
+        const tailX = d.x - d.length * vxRatio;
+        const tailY = d.y - d.length;
+
+        fctx.strokeStyle = rgbStr(d.rgb, Math.min(0.65, d.alpha * flashBoost));
+        fctx.lineWidth = d.width;
+        fctx.beginPath();
+        fctx.moveTo(d.x, d.y);
+        fctx.lineTo(tailX, tailY);
+        fctx.stroke();
+      }
+    }
   }
 
   /*
@@ -1576,6 +1752,7 @@
     pulse() {
       if (!active || reducedMotionQuery.matches) return;
       tabPulse = 1;
+      triggerLightningStrike();
       for (let i = 0; i < billboards.length; i++) {
         billboards[i].glitchRemaining = rand(0.16, 0.24);
       }
@@ -1588,6 +1765,10 @@
       unbindListeners();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (fctx && frontCanvas) {
+        fctx.setTransform(1, 0, 0, 1, 0, 0);
+        fctx.clearRect(0, 0, frontCanvas.width, frontCanvas.height);
+      }
     },
     destroy() {
       this.stop();
@@ -1598,6 +1779,7 @@
       signs = [];
       billboards = [];
       rainPool = [];
+      frontRainPool = [];
     }
   };
 })();
