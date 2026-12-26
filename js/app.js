@@ -99,6 +99,7 @@
         window.CyberpunkController.start();
       } else {
         window.CyberpunkController.stop();
+        CyberpunkRainAudio.stop();
       }
     }
 
@@ -122,9 +123,111 @@
     }
   }
 
+  /*
+   * --------------------------------------------------------------------------
+   * Cyberpunk Rain Easter Egg (10 Continuous Clicks on "Cyberpunk" Theme)
+   * --------------------------------------------------------------------------
+   * Completely independent of JazzController (Music button). Smoothly fades in
+   * `assets/cyberpunk-rain.wav` on a seamless loop; 10 more clicks or switching
+   * away from Cyberpunk fades it out.
+   */
+  const CyberpunkRainAudio = (() => {
+    const AUDIO_URL = "assets/cyberpunk-rain.wav";
+    const TARGET_VOL = 0.48;
+    let audio = null;
+    let playing = false;
+    let fadeTimer = null;
+
+    const clearFade = () => {
+      if (fadeTimer) {
+        window.clearInterval(fadeTimer);
+        fadeTimer = null;
+      }
+    };
+
+    const syncAttr = () => {
+      const btn = document.querySelector('[data-theme-choice="cyberpunk"]');
+      if (btn) {
+        if (playing) {
+          btn.setAttribute("data-rain-audio", "on");
+        } else {
+          btn.removeAttribute("data-rain-audio");
+        }
+      }
+    };
+
+    const fadeTo = (target, durationMs, onDone) => {
+      clearFade();
+      if (!audio) {
+        if (onDone) onDone();
+        return;
+      }
+      const startVol = audio.volume;
+      const startTime = performance.now();
+      fadeTimer = window.setInterval(() => {
+        if (!audio) {
+          clearFade();
+          return;
+        }
+        const p = Math.min(1, (performance.now() - startTime) / durationMs);
+        audio.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * p));
+        if (p >= 1) {
+          clearFade();
+          if (onDone) onDone();
+        }
+      }, 40);
+    };
+
+    return {
+      start() {
+        if (playing) return;
+        if (!audio) {
+          audio = new Audio(AUDIO_URL);
+          audio.loop = true;
+          audio.preload = "auto";
+        }
+        audio.volume = 0;
+        playing = true;
+        syncAttr();
+        audio.play()
+          .then(() => {
+            if (playing) fadeTo(TARGET_VOL, 1400);
+          })
+          .catch(() => {
+            playing = false;
+            syncAttr();
+          });
+      },
+      stop() {
+        if (!playing && !audio) return;
+        playing = false;
+        syncAttr();
+        if (audio && !audio.paused) {
+          fadeTo(0, 600, () => {
+            if (!playing && audio) {
+              try { audio.pause(); } catch (_) {}
+            }
+          });
+        } else {
+          clearFade();
+        }
+      },
+      toggle() {
+        if (playing) {
+          this.stop();
+        } else {
+          this.start();
+        }
+        return playing;
+      }
+    };
+  })();
+
   function initThemeSwitcher() {
     const container = document.getElementById("theme-switcher");
     const themes = getThemeList();
+    let cyberClickCount = 0;
+    let lastCyberClickMs = 0;
 
     if (container) {
       container.innerHTML = "";
@@ -134,7 +237,24 @@
         btn.title = theme.title || theme.label;
         btn.setAttribute("data-theme-choice", theme.id);
         btn.setAttribute("aria-pressed", "false");
-        btn.addEventListener("click", () => applyTheme(theme.id));
+        btn.addEventListener("click", () => {
+          applyTheme(theme.id);
+          if (theme.id === "cyberpunk") {
+            const now = Date.now();
+            cyberClickCount = now - lastCyberClickMs <= 3500 ? cyberClickCount + 1 : 1;
+            lastCyberClickMs = now;
+            if (cyberClickCount >= 10) {
+              cyberClickCount = 0;
+              CyberpunkRainAudio.toggle();
+              if (window.CyberpunkController && window.CyberpunkController.pulse) {
+                window.CyberpunkController.pulse();
+              }
+            }
+          } else {
+            cyberClickCount = 0;
+            lastCyberClickMs = 0;
+          }
+        });
         container.appendChild(btn);
       });
     }
