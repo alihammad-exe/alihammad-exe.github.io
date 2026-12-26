@@ -426,7 +426,7 @@
 
     const updateUI = (playing) => {
       btn.setAttribute("aria-pressed", String(playing));
-      btn.setAttribute("aria-label", playing ? "Mute jazz music" : "Play 3-minute atmospheric saxophone jazz");
+      btn.setAttribute("aria-label", playing ? "Mute music" : "Play Blinding Lights");
       speaker.hidden = !playing;
     };
 
@@ -457,18 +457,22 @@
     const COUNTER_KEY = "alihammad-exe-github-io-visits";
     const HIT_URL = `https://countapi.mileshilliard.com/api/v1/hit/${COUNTER_KEY}`;
     const GET_URL = `https://countapi.mileshilliard.com/api/v1/get/${COUNTER_KEY}`;
+    const LIVE_POLL_MS = 15000;
     const formatter = new Intl.NumberFormat("en-US");
+    let currentDisplayCount = BASE_COUNT;
 
     const renderCount = (value) => {
+      currentDisplayCount = value;
       stampEl.textContent = `Visitors: ${formatter.format(value)}`;
     };
 
-    let alreadyCounted = false;
-    try {
-      alreadyCounted = sessionStorage.getItem(SESSION_KEY) === "1";
-    } catch (_) {
-      /* Ignore storage restrictions */
-    }
+    const getSessionFlag = () => {
+      try {
+        return sessionStorage.getItem(SESSION_KEY) === "1";
+      } catch (_) {
+        return false;
+      }
+    };
 
     let fallbackCount = BASE_COUNT;
     try {
@@ -484,24 +488,50 @@
 
     if (typeof fetch !== "function") return;
 
-    const url = alreadyCounted ? GET_URL : HIT_URL;
-    fetch(url, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && typeof data.value === "number" && Number.isFinite(data.value)) {
-          const globalCount = BASE_COUNT + Math.max(0, data.value - 1);
-          renderCount(globalCount);
-          try {
-            localStorage.setItem(STORAGE_KEY, String(globalCount));
-            if (!alreadyCounted) {
-              sessionStorage.setItem(SESSION_KEY, "1");
-            }
-          } catch (_) {}
+    const applyRemoteValue = (rawValue, markSession) => {
+      const num = Number(rawValue);
+      if (!Number.isFinite(num) || num < 0) return;
+      const globalCount = BASE_COUNT + Math.max(0, Math.floor(num) - 1);
+      if (globalCount !== currentDisplayCount) {
+        renderCount(globalCount);
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, String(globalCount));
+        if (markSession) {
+          sessionStorage.setItem(SESSION_KEY, "1");
         }
-      })
-      .catch(() => {
-        /* Keep fallbackCount if completely offline or blocked */
-      });
+      } catch (_) {}
+    };
+
+    const fetchLatestCount = (shouldHit) => {
+      const baseUrl = shouldHit ? HIT_URL : GET_URL;
+      const url = `${baseUrl}?t=${Date.now()}`;
+      return fetch(url, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && data.value !== undefined && data.value !== null) {
+            applyRemoteValue(data.value, shouldHit);
+          }
+        })
+        .catch(() => {
+          /* Keep currentDisplayCount if offline or blocked */
+        });
+    };
+
+    fetchLatestCount(!getSessionFlag());
+
+    /* Live sync: poll while tab is visible so new visitors from other devices appear live */
+    window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchLatestCount(!getSessionFlag());
+      }
+    }, LIVE_POLL_MS);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        fetchLatestCount(!getSessionFlag());
+      }
+    });
   }
 
   /*
