@@ -56,41 +56,44 @@
 
 /*
  * ----------------------------------------------------------------------------
- * 2. BRIGHT THEME (MakingSoftware Blueprint Paper)
+ * 2. BRIGHT THEME (MakingSoftware Engineering Manual & Cobalt Blueprint)
  * ----------------------------------------------------------------------------
- * Inspired by Dan Hollick's makingsoftware.com engineering manual:
- * crisp drafting-paper surface, subtle cobalt blueprint grid, and dark ink.
+ * Inspired by Dan Hollick's makingsoftware.com:
+ * crisp drafting-paper surface (#fafaf9), dual-scale cobalt blueprint grid,
+ * ink-black rules, tactile beveled controls, and cobalt-blue (#1d4ed8) accents.
  */
 [data-theme="bright"] {
-  --bg-page: #f7f8fa;
+  --bg-page: #fafaf8;
   --bg-surface: #ffffff;
-  --bg-surface-hover: #f1f5f9;
-  --bg-shell: transparent;
-  --shell-border: transparent;
-  --shell-shadow: none;
+  --bg-surface-hover: #f3f6fc;
+  --bg-shell: rgba(255, 255, 255, 0.86);
+  --shell-border: rgba(17, 24, 39, 0.18);
+  --shell-shadow:
+    0 1px 0 rgba(17, 24, 39, 0.06),
+    0 14px 36px rgba(17, 24, 39, 0.05);
   --shell-blur: 0px;
 
   /* Dual-scale cobalt blueprint drafting grid (light paper only) */
-  --grid-line: rgba(29, 78, 216, 0.045);
-  --grid-line-major: rgba(29, 78, 216, 0.095);
+  --grid-line: rgba(29, 78, 216, 0.052);
+  --grid-line-major: rgba(29, 78, 216, 0.11);
 
   --text-primary: #111827;
   --text-secondary: #374151;
-  --text-muted: #4b5563; /* ~7.1:1 contrast on #f7f8fa */
+  --text-muted: #4b5563; /* ~7.1:1 contrast on #fafaf8 */
 
   --accent: #1d4ed8;
-  --accent-secondary: #0284c7;
-  --accent-soft: rgba(29, 78, 216, 0.1);
+  --accent-secondary: #2563eb;
+  --accent-soft: rgba(29, 78, 216, 0.09);
   --accent-text-glow: none;
 
-  --border-color: rgba(17, 24, 39, 0.12);
-  --border-strong: rgba(29, 78, 216, 0.4);
-  --avatar-ring: rgba(29, 78, 216, 0.35);
+  --border-color: rgba(17, 24, 39, 0.14);
+  --border-strong: rgba(29, 78, 216, 0.55);
+  --avatar-ring: rgba(29, 78, 216, 0.45);
 
   /* Blueprint registration-shift glitch pair */
   --glitch-a: #1d4ed8;
   --glitch-b: #e11d48;
-  --glitch-opacity: 0.62;
+  --glitch-opacity: 0.65;
 }
 
 /*
