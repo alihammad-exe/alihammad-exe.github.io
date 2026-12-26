@@ -254,6 +254,76 @@ body {
 }
 
 /*
+ * Bright Theme — MakingSoftware Engineering Manual Framing
+ * Crisp paper sheet with subtle cobalt registration corner marks & dithered
+ * bitmap bottom strip.
+ */
+[data-theme="bright"] .page-shell {
+  background-color: var(--bg-shell);
+  background-image:
+    linear-gradient(to right, rgba(29, 78, 216, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(29, 78, 216, 0.03) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+[data-theme="bright"] .page-shell::before,
+[data-theme="bright"] .page-shell::after {
+  content: "FIG_001 · MANUAL";
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(17, 24, 39, 0.45);
+  pointer-events: none;
+}
+
+[data-theme="bright"] .page-shell::before {
+  top: 12px;
+  right: 16px;
+}
+
+[data-theme="bright"] .page-shell::after {
+  content: "V1.0 · BLUEPRINT";
+  bottom: 12px;
+  right: 16px;
+}
+
+/* Cyberpunk HUD framing: subtle electric border glow + corner reticles */
+[data-theme="cyberpunk"] .page-shell {
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.62),
+    0 0 28px rgba(0, 229, 255, 0.08),
+    inset 0 1px 0 rgba(0, 229, 255, 0.24);
+}
+
+[data-theme="cyberpunk"] .page-shell::before,
+[data-theme="cyberpunk"] .page-shell::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+[data-theme="cyberpunk"] .page-shell::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid var(--accent-secondary);
+  border-left: 2px solid var(--accent-secondary);
+  border-top-left-radius: 8px;
+}
+
+[data-theme="cyberpunk"] .page-shell::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid var(--accent);
+  border-right: 2px solid var(--accent);
+  border-bottom-right-radius: 8px;
+}
+
+/*
  * ----------------------------------------------------------------------------
  * 4. Link Styling & MakingSoftware-Inspired Wavy Underline
  * ----------------------------------------------------------------------------
@@ -1538,6 +1608,25 @@ a:hover {
     border-radius: 8px;
   }
 
+  [data-theme="bright"] .page-shell {
+    padding-top: 32px;
+    padding-bottom: 46px;
+  }
+
+  [data-theme="bright"] .page-shell::before,
+  [data-theme="bright"] .page-shell::after {
+    font-size: 0.58rem;
+    right: 12px;
+  }
+
+  [data-theme="bright"] .page-shell::before {
+    top: 8px;
+  }
+
+  [data-theme="bright"] .page-shell::after {
+    bottom: 10px;
+  }
+
   [data-theme="starry"],
   [data-theme="cyberpunk"] {
     --shell-blur: 6px;
@@ -1574,15 +1663,17 @@ a:hover {
 
   .theme-switcher {
     display: flex;
+    flex-wrap: wrap;
     width: 100%;
     justify-content: flex-start;
+    overflow-x: visible;
   }
 
   .theme-btn {
     flex: 0 0 auto;
-    min-height: 36px;
+    min-height: 34px;
     text-align: center;
-    padding: 6px 12px;
+    padding: 5px 11px;
   }
 
   .section-nav {

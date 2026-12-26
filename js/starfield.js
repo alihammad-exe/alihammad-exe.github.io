@@ -131,6 +131,8 @@
 
   /* Offscreen caches */
   let bgSpaceCanvas = null;
+  let milkyWayCanvas = null;
+  let spiralGalaxySprite = null;
   let nebulaCanvases = [];
   let starGlowSprites = [];
   let heroSpikeSprites = [];
@@ -448,11 +450,142 @@
     return c;
   }
 
+  /*
+   * --------------------------------------------------------------------------
+   * COLORFUL MILKY WAY BAND & DISTANT SPIRAL GALAXY (Offscreen Cached)
+   * --------------------------------------------------------------------------
+   */
+  function buildMilkyWayBand(w, h) {
+    const c = createOffscreen(w, h);
+    const mctx = c.getContext("2d");
+    mctx.save();
+    mctx.translate(w * 0.5, h * 0.5);
+    mctx.rotate(-0.48);
+
+    const bandLen = Math.hypot(w, h) * 1.18;
+    const bandH = Math.max(240, Math.min(w, h) * 0.42);
+
+    /* Outer sapphire, cyan & violet galactic glow */
+    const outerColours = [
+      [56, 189, 248],  /* cyan */
+      [99, 102, 241],  /* indigo */
+      [168, 85, 247],  /* violet */
+      [236, 72, 153]   /* rose-magenta */
+    ];
+    for (let i = 0; i < 24; i++) {
+      const px = rand(-bandLen * 0.45, bandLen * 0.45);
+      const py = rand(-bandH * 0.22, bandH * 0.22);
+      const r = rand(bandH * 0.36, bandH * 0.72);
+      const rgb = outerColours[i % outerColours.length];
+      const g = mctx.createRadialGradient(px, py, 0, px, py, r);
+      g.addColorStop(0, rgbStr(rgb, 0.2));
+      g.addColorStop(0.5, rgbStr(rgb, 0.08));
+      g.addColorStop(1, rgbStr(rgb, 0));
+      mctx.fillStyle = g;
+      mctx.beginPath();
+      mctx.arc(px, py, r, 0, Math.PI * 2);
+      mctx.fill();
+    }
+
+    /* Warm golden-amber & rose galactic core */
+    const coreG = mctx.createRadialGradient(0, 0, 0, 0, 0, bandH * 0.85);
+    coreG.addColorStop(0, "rgba(255, 224, 166, 0.32)");
+    coreG.addColorStop(0.32, "rgba(244, 143, 177, 0.18)");
+    coreG.addColorStop(0.65, "rgba(129, 140, 248, 0.09)");
+    coreG.addColorStop(1, "rgba(0, 0, 0, 0)");
+    mctx.fillStyle = coreG;
+    mctx.beginPath();
+    mctx.ellipse(0, 0, bandLen * 0.36, bandH * 0.56, 0, 0, Math.PI * 2);
+    mctx.fill();
+
+    /* Dark interstellar dust rifts along the galactic equator */
+    mctx.globalCompositeOperation = "destination-out";
+    for (let i = 0; i < 16; i++) {
+      const px = rand(-bandLen * 0.42, bandLen * 0.42);
+      const py = rand(-bandH * 0.08, bandH * 0.08);
+      const rx = rand(bandH * 0.28, bandH * 0.65);
+      const ry = rand(bandH * 0.05, bandH * 0.13);
+      const dg = mctx.createRadialGradient(px, py, 0, px, py, rx);
+      dg.addColorStop(0, "rgba(0, 0, 0, 0.42)");
+      dg.addColorStop(1, "rgba(0, 0, 0, 0)");
+      mctx.fillStyle = dg;
+      mctx.beginPath();
+      mctx.ellipse(px, py, rx, ry, rand(-0.18, 0.18), 0, Math.PI * 2);
+      mctx.fill();
+    }
+
+    /* Dense micro-star dust embedded inside the Milky Way band */
+    mctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 360; i++) {
+      const px = rand(-bandLen * 0.48, bandLen * 0.48);
+      const spread = (Math.random() + Math.random() - 1) * bandH * 0.46;
+      const r = rand(0.35, 1.05);
+      const a = rand(0.18, 0.68);
+      const tint = i % 5 === 0 ? [255, 224, 178] : i % 3 === 0 ? [186, 230, 255] : [255, 255, 255];
+      mctx.fillStyle = rgbStr(tint, a);
+      mctx.beginPath();
+      mctx.arc(px, spread, r, 0, Math.PI * 2);
+      mctx.fill();
+    }
+
+    mctx.restore();
+    return c;
+  }
+
+  function buildSpiralGalaxySprite(size) {
+    const c = createOffscreen(size, size);
+    const gctx = c.getContext("2d");
+    const cx = size * 0.5;
+    const cy = size * 0.5;
+
+    gctx.save();
+    gctx.translate(cx, cy);
+    gctx.rotate(-0.42);
+    gctx.scale(1, 0.46);
+
+    /* Outer halo */
+    const halo = gctx.createRadialGradient(0, 0, 0, 0, 0, size * 0.44);
+    halo.addColorStop(0, "rgba(255, 236, 198, 0.85)");
+    halo.addColorStop(0.18, "rgba(244, 162, 200, 0.42)");
+    halo.addColorStop(0.45, "rgba(96, 165, 250, 0.22)");
+    halo.addColorStop(0.75, "rgba(139, 92, 246, 0.08)");
+    halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+    gctx.fillStyle = halo;
+    gctx.beginPath();
+    gctx.arc(0, 0, size * 0.44, 0, Math.PI * 2);
+    gctx.fill();
+
+    /* Two logarithmic spiral arms with star-forming knots */
+    for (let arm = 0; arm < 2; arm++) {
+      const baseAngle = arm * Math.PI;
+      for (let step = 0; step < 48; step++) {
+        const t = step / 48;
+        const angle = baseAngle + t * Math.PI * 2.3;
+        const rad = 6 + t * (size * 0.36);
+        const x = Math.cos(angle) * rad;
+        const y = Math.sin(angle) * rad;
+        const knotR = (1 - t * 0.55) * 16 + 4;
+        const rgb = step % 4 === 0 ? [244, 114, 182] : step % 2 === 0 ? [96, 165, 250] : [192, 132, 252];
+        const kg = gctx.createRadialGradient(x, y, 0, x, y, knotR);
+        kg.addColorStop(0, rgbStr(rgb, 0.28 * (1 - t * 0.6)));
+        kg.addColorStop(1, rgbStr(rgb, 0));
+        gctx.fillStyle = kg;
+        gctx.beginPath();
+        gctx.arc(x, y, knotR, 0, Math.PI * 2);
+        gctx.fill();
+      }
+    }
+
+    gctx.restore();
+    return c;
+  }
+
   function buildSharedSprites() {
     starGlowSprites = SPECTRAL.map((s) => buildStarGlowSprite(s.rgb, 36));
     heroSpikeSprites = SPECTRAL.map((s) => buildDiffractionSpikeSprite(s.rgb, 64));
     bolideHeadSprite = buildStarGlowSprite([255, 240, 190], 72);
     cometNucleusSprite = buildStarGlowSprite([210, 238, 255], 54);
+    spiralGalaxySprite = buildSpiralGalaxySprite(260);
 
     asteroidSprites = [];
     for (let i = 0; i < CONFIG.ASTEROID_SPRITE_COUNT; i++) {
@@ -460,15 +593,15 @@
     }
 
     nebulaCanvases = [
-      buildNebulaCloud(860, 420, [42, 74, 143], [58, 45, 110], -0.42), /* sapphire + indigo-violet */
-      buildNebulaCloud(680, 340, [28, 91, 110], [46, 60, 128], 0.34),  /* dusty teal + blue */
-      buildNebulaCloud(620, 300, [68, 42, 108], [32, 76, 124], -0.18)  /* muted violet + sapphire */
+      buildNebulaCloud(860, 440, [236, 72, 153], [56, 189, 248], -0.42),  /* Orion rose-magenta + cyan */
+      buildNebulaCloud(700, 360, [245, 158, 11], [99, 102, 241], 0.34),   /* Carina amber-gold + indigo */
+      buildNebulaCloud(640, 320, [45, 212, 191], [168, 85, 247], -0.18)   /* Veil teal + cosmic violet */
     ];
   }
 
   /*
    * --------------------------------------------------------------------------
-   * BACKGROUND CACHE: Deep Cosmic Gradient
+   * BACKGROUND CACHE: Deep Cosmic Gradient & Milky Way
    * --------------------------------------------------------------------------
    */
   function buildSpaceBg() {
@@ -480,6 +613,8 @@
     g.addColorStop(1, "#0b1228");
     bctx.fillStyle = g;
     bctx.fillRect(0, 0, width, height);
+
+    milkyWayCanvas = buildMilkyWayBand(width, height);
   }
 
   /*
@@ -733,15 +868,34 @@
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    /* ---- 1. Deep Cosmic Gradient & Drifting Nebulae ---- */
+    /* ---- 1. Deep Cosmic Gradient, Milky Way, Spiral Galaxy & Nebulae ---- */
     ctx.drawImage(bgSpaceCanvas, 0, 0);
+
+    if (milkyWayCanvas) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.globalAlpha = 0.85;
+      ctx.drawImage(milkyWayCanvas, -normX * 4, -normY * 3);
+      ctx.restore();
+    }
+
+    if (spiralGalaxySprite) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.globalAlpha = 0.62;
+      const gx = width * 0.14 - normX * 6;
+      const gy = height * 0.18 - normY * 5;
+      const gSize = width < 640 ? 150 : 230;
+      ctx.drawImage(spiralGalaxySprite, gx - gSize * 0.5, gy - gSize * 0.5, gSize, gSize);
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.globalCompositeOperation = "screen";
     const nebCoords = [
-      { x: width * 0.16, y: height * 0.24, w: 720, h: 350, a: 0.14 },
-      { x: width * 0.84, y: height * 0.68, w: 620, h: 310, a: 0.11 },
-      { x: width * 0.54, y: height * 0.12, w: 580, h: 280, a: 0.085 }
+      { x: width * 0.18, y: height * 0.26, w: 760, h: 370, a: 0.28 },
+      { x: width * 0.84, y: height * 0.66, w: 660, h: 330, a: 0.24 },
+      { x: width * 0.56, y: height * 0.14, w: 620, h: 300, a: 0.2 }
     ];
     for (let i = 0; i < nebulaCanvases.length; i++) {
       const nc = nebCoords[i];
@@ -1264,6 +1418,8 @@
     destroy() {
       this.stop();
       bgSpaceCanvas = null;
+      milkyWayCanvas = null;
+      spiralGalaxySprite = null;
       stars = [];
       asteroids = [];
       meteorPool = [];
