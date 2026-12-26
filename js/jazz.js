@@ -34,14 +34,17 @@
    * TUNING CONSTANTS
    * --------------------------------------------------------------------------
    */
-  const DURATION_SEC = 180;       /* Exact 3-minute runtime */
-  const FADE_OUT_SEC = 6.0;       /* Smooth atmospheric fade-out at end */
+  const DURATION_SEC = 180;       /* Max runtime (3 minutes) */
+  const START_OFFSET_SEC = 140;   /* Start Blinding Lights at 2:20 */
+  const TARGET_VOLUME = 0.85;     /* Target playback volume */
+  const FADE_IN_SEC = 2.0;        /* Slight fade-in at 2:20 */
+  const FADE_OUT_SEC = 3.0;       /* Smooth fade-out at end */
   const BPM = 114;                /* Hypnotic deep-house / nu-jazz tempo */
   const BEAT_SEC = 60 / BPM;      /* ~0.5263s per beat */
   const STEP_SEC = BEAT_SEC / 4;  /* 16th-note resolution (~0.1316s) */
   const LOOKAHEAD_MS = 80;        /* Scheduler wake interval */
   const SCHEDULE_AHEAD_SEC = 0.38;/* How far ahead to queue audio events */
-  const CUSTOM_AUDIO_URL = "";    /* Optional: e.g. "assets/sax-track.mp3" */
+  const CUSTOM_AUDIO_URL = "assets/blinding-lights.mp3";
 
   /*
    * --------------------------------------------------------------------------
@@ -724,11 +727,29 @@
     notify(false);
 
     if (customAudio) {
-      try {
-        customAudio.pause();
-        customAudio.currentTime = 0;
-      } catch (_) {}
+      const audioToStop = customAudio;
       customAudio = null;
+      const startVol = audioToStop.volume;
+      if (startVol > 0.02 && !audioToStop.paused) {
+        const steps = 8;
+        let step = 0;
+        const fadeOutInterval = window.setInterval(() => {
+          step += 1;
+          audioToStop.volume = Math.max(0, startVol * (1 - step / steps));
+          if (step >= steps) {
+            window.clearInterval(fadeOutInterval);
+            try {
+              audioToStop.pause();
+              audioToStop.currentTime = 0;
+            } catch (_) {}
+          }
+        }, 30);
+      } else {
+        try {
+          audioToStop.pause();
+          audioToStop.currentTime = 0;
+        } catch (_) {}
+      }
     }
 
     const oldBus = busNodes;
@@ -754,25 +775,89 @@
     isPlaying = true;
     notify(true);
 
-    /* Optional real MP3 override if user sets CUSTOM_AUDIO_URL */
+    /* Play Blinding Lights starting from 2:20 (140s) with a smooth fade-in & fade-out */
     if (CUSTOM_AUDIO_URL) {
-      customAudio = new Audio(CUSTOM_AUDIO_URL);
-      customAudio.volume = 0.85;
-      customAudio.loop = true;
-      customAudio.play().catch(() => stopPlayback());
+      const audio = new Audio(CUSTOM_AUDIO_URL);
+      customAudio = audio;
+      audio.volume = 0;
+      audio.loop = false;
+      audio.preload = "auto";
 
-      fadeTimer = window.setTimeout(() => {
-        const step = () => {
-          if (!customAudio || !isPlaying) return;
-          customAudio.volume = Math.max(0, customAudio.volume - 0.03);
-          if (customAudio.volume > 0.01) {
-            window.setTimeout(step, 180);
+      let fadeInStarted = false;
+      let fadingOut = false;
+
+      const beginFadeIn = () => {
+        if (fadeInStarted || customAudio !== audio || !isPlaying) return;
+        fadeInStarted = true;
+        const startMs = performance.now();
+        const fadeMs = FADE_IN_SEC * 1000;
+        const tick = () => {
+          if (customAudio !== audio || !isPlaying || fadingOut) return;
+          const progress = Math.min(1, (performance.now() - startMs) / fadeMs);
+          /* Smooth ease-out curve */
+          const eased = 1 - Math.pow(1 - progress, 2);
+          audio.volume = Math.min(TARGET_VOLUME, TARGET_VOLUME * eased);
+          if (progress < 1) {
+            window.setTimeout(tick, 40);
           }
         };
-        step();
-      }, (DURATION_SEC - FADE_OUT_SEC) * 1000);
+        tick();
+      };
 
-      stopTimer = window.setTimeout(stopPlayback, DURATION_SEC * 1000);
+      const seekAndPlay = () => {
+        if (customAudio !== audio || !isPlaying) return;
+        try {
+          if (Number.isFinite(audio.duration) && audio.duration > START_OFFSET_SEC) {
+            audio.currentTime = START_OFFSET_SEC;
+          } else {
+            audio.currentTime = START_OFFSET_SEC;
+          }
+        } catch (_) {}
+        audio.play().then(beginFadeIn).catch(() => {
+          if (customAudio === audio) stopPlayback();
+        });
+      };
+
+      audio.addEventListener("timeupdate", () => {
+        if (customAudio !== audio || !isPlaying || fadingOut) return;
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          const remaining = audio.duration - audio.currentTime;
+          if (remaining <= FADE_OUT_SEC && remaining > 0) {
+            fadingOut = true;
+            const startVol = audio.volume;
+            const fadeStart = performance.now();
+            const fadeMs = Math.max(400, remaining * 1000);
+            const fadeTick = () => {
+              if (customAudio !== audio || !isPlaying) return;
+              const p = Math.min(1, (performance.now() - fadeStart) / fadeMs);
+              audio.volume = Math.max(0, startVol * (1 - p));
+              if (p < 1) {
+                window.setTimeout(fadeTick, 40);
+              }
+            };
+            fadeTick();
+          }
+        }
+      });
+
+      audio.addEventListener("ended", () => {
+        if (customAudio === audio) stopPlayback();
+      });
+
+      audio.addEventListener("error", () => {
+        if (customAudio === audio) stopPlayback();
+      });
+
+      if (audio.readyState >= 1) {
+        seekAndPlay();
+      } else {
+        audio.addEventListener("loadedmetadata", seekAndPlay, { once: true });
+        audio.load();
+      }
+
+      stopTimer = window.setTimeout(() => {
+        if (customAudio === audio) stopPlayback();
+      }, DURATION_SEC * 1000);
       return;
     }
 

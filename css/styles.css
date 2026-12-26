@@ -231,6 +231,8 @@ a:hover {
 }
 
 .avatar-frame {
+  position: relative;
+  overflow: hidden;
   flex-shrink: 0;
   width: 80px;
   height: 80px;
@@ -239,6 +241,44 @@ a:hover {
   border: 1.5px solid var(--avatar-ring);
   background: var(--bg-surface);
   transition: transform 180ms var(--ease-out-cubic), border-color 180ms ease;
+}
+
+.minecraft-frost {
+  display: none;
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.minecraft-frost svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+[data-theme="winter-arc"] .avatar-frame {
+  border-color: rgba(186, 230, 253, 0.72);
+  box-shadow:
+    0 0 14px rgba(125, 211, 252, 0.34),
+    inset 0 0 10px rgba(186, 230, 253, 0.35);
+}
+
+[data-theme="winter-arc"] .minecraft-frost {
+  display: block;
+  animation: winterFrostPulse 4.6s ease-in-out infinite;
+}
+
+@keyframes winterFrostPulse {
+  0%, 100% {
+    opacity: 0.84;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -444,37 +484,37 @@ a:hover {
 }
 
 /*
- * Winter Arc — Fine snow falling onto a settled name snowcap.
- * The cap builds once while a lightweight, transform-only flurry loops above it.
+ * Winter Arc — Fine snow falling onto natural per-letter snow caps.
+ * The SVG snow caps hug each letter's actual contour (built in js/winter.js).
  */
 [data-theme="winter-arc"] .identity-meta h1[data-text] {
   animation: winterFreezeBase 6.8s ease-in-out infinite;
   color: #f0f8ff;
 }
 
-/* An irregular, softly shaded ridge settles along the tops of the letters. */
+/* Disable the old flat ellipse ::before; replaced by .winter-snow-caps SVG */
 [data-theme="winter-arc"] .identity-meta h1[data-text]::before {
-  content: "";
+  content: none;
+  animation: none;
+}
+
+.winter-snow-caps {
+  display: none;
   position: absolute;
-  left: -1px;
-  right: -1px;
-  top: -4px;
-  height: 10px;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
-  opacity: 0;
-  background:
-    radial-gradient(ellipse 10px 5px at 4% 100%, #fff 60%, rgba(219, 240, 255, 0.88) 84%, transparent 100%),
-    radial-gradient(ellipse 7px 4px at 12% 100%, #fff 61%, rgba(219, 240, 255, 0.9) 84%, transparent 100%),
-    radial-gradient(ellipse 13px 6px at 23% 100%, #fff 62%, rgba(219, 240, 255, 0.9) 85%, transparent 100%),
-    radial-gradient(ellipse 8px 4px at 35% 100%, #fff 60%, rgba(219, 240, 255, 0.88) 84%, transparent 100%),
-    radial-gradient(ellipse 12px 5px at 47% 100%, #fff 63%, rgba(219, 240, 255, 0.9) 85%, transparent 100%),
-    radial-gradient(ellipse 7px 4px at 58% 100%, #fff 60%, rgba(219, 240, 255, 0.88) 84%, transparent 100%),
-    radial-gradient(ellipse 13px 6px at 70% 100%, #fff 62%, rgba(219, 240, 255, 0.9) 85%, transparent 100%),
-    radial-gradient(ellipse 8px 4px at 82% 100%, #fff 60%, rgba(219, 240, 255, 0.88) 84%, transparent 100%),
-    radial-gradient(ellipse 11px 5px at 94% 100%, #fff 62%, rgba(219, 240, 255, 0.9) 85%, transparent 100%);
-  filter: drop-shadow(0 1px 1px rgba(186, 230, 253, 0.42));
+  z-index: 2;
+  filter: drop-shadow(0 1.5px 1.5px rgba(2, 12, 27, 0.55));
+}
+
+[data-theme="winter-arc"] .winter-snow-caps {
+  display: block;
   transform-origin: center bottom;
-  animation: winterSnowAccumulate 3.2s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  animation: winterSnowAccumulate 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
 }
 
 /* Fine flakes drift down from above and disappear as they settle on the ridge. */
@@ -610,14 +650,21 @@ a:hover {
   [data-theme="winter-arc"] .identity-meta h1[data-text],
   [data-theme="winter-arc"] .identity-meta h1[data-text]::before,
   [data-theme="winter-arc"] .identity-meta h1[data-text]::after,
+  [data-theme="winter-arc"] .winter-snow-caps,
+  [data-theme="winter-arc"] .minecraft-frost,
   [data-theme="winter-arc"] #email-link,
   [data-theme="winter-arc"] #github-link,
   [data-theme="winter-arc"] #music-toggle {
     animation: none;
   }
 
-  [data-theme="winter-arc"] .identity-meta h1[data-text]::before {
+  [data-theme="winter-arc"] .winter-snow-caps {
     opacity: 1;
+    transform: none;
+  }
+
+  [data-theme="winter-arc"] .minecraft-frost {
+    opacity: 0.9;
     transform: none;
   }
 

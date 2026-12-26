@@ -509,6 +509,203 @@
 
   /*
    * --------------------------------------------------------------------------
+   * NATURAL PER-LETTER SNOW CAPS ON #profile-name ("Ali Hammad")
+   * --------------------------------------------------------------------------
+   * Measures each character's exact bounding box via Range.getClientRects()
+   * and generates an organic SVG snow cap hugging that letter's top contour
+   * (with puffy mounds, cool underside shading, and subtle snow drips).
+   */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function removeNameSnowCaps() {
+    const h1 = document.getElementById("profile-name");
+    if (!h1) return;
+    const existing = h1.querySelector(".winter-snow-caps");
+    if (existing) existing.remove();
+  }
+
+  function buildLetterCapPath(ch, x, w, h) {
+    /* Vertical anchors relative to h1 line-height box (Inter 700, line-height 1.2) */
+    const capY = h * 0.175; /* Top of capitals & ascenders (A, l, i, H, d-stem) */
+    const xY = h * 0.365;   /* Top of lowercase x-height (a, m, d-bowl) */
+
+    switch (ch) {
+      case "A": {
+        /* Peaked capital A: snow drapes over the apex and slopes down with a drip */
+        const cx = x + w * 0.5;
+        const l = x + w * 0.14;
+        const r = x + w * 0.86;
+        return [
+          `M ${l.toFixed(1)} ${(capY + 4.5).toFixed(1)}`,
+          `C ${(l + 1).toFixed(1)} ${(capY - 2).toFixed(1)}, ${(cx - 4).toFixed(1)} ${(capY - 5.2).toFixed(1)}, ${cx.toFixed(1)} ${(capY - 4.8).toFixed(1)}`,
+          `C ${(cx + 4).toFixed(1)} ${(capY - 5.2).toFixed(1)}, ${(r - 1).toFixed(1)} ${(capY - 2).toFixed(1)}, ${r.toFixed(1)} ${(capY + 4.2).toFixed(1)}`,
+          `C ${(r + 0.6).toFixed(1)} ${(capY + 6.8).toFixed(1)}, ${(r - 2.2).toFixed(1)} ${(capY + 6.5).toFixed(1)}, ${(r - 2.6).toFixed(1)} ${(capY + 3.2).toFixed(1)}`,
+          `Q ${(cx + 2).toFixed(1)} ${(capY + 0.8).toFixed(1)}, ${cx.toFixed(1)} ${(capY + 1.4).toFixed(1)}`,
+          `Q ${(cx - 2.5).toFixed(1)} ${(capY + 1).toFixed(1)}, ${(l + 2.4).toFixed(1)} ${(capY + 3.6).toFixed(1)}`,
+          `C ${(l + 1.5).toFixed(1)} ${(capY + 6.8).toFixed(1)}, ${(l - 0.8).toFixed(1)} ${(capY + 6.5).toFixed(1)}, ${l.toFixed(1)} ${(capY + 4.5).toFixed(1)} Z`
+        ].join(" ");
+      }
+      case "l":
+      case "i": {
+        /* Narrow tall stem / dot: cozy puffy snow tuft */
+        const l = x - 0.8;
+        const r = x + w + 0.8;
+        const cx = x + w * 0.5;
+        const top = ch === "i" ? capY - 0.5 : capY;
+        return [
+          `M ${l.toFixed(1)} ${(top + 1.8).toFixed(1)}`,
+          `C ${l.toFixed(1)} ${(top - 3.8).toFixed(1)}, ${r.toFixed(1)} ${(top - 3.8).toFixed(1)}, ${r.toFixed(1)} ${(top + 1.8).toFixed(1)}`,
+          `C ${(r + 0.3).toFixed(1)} ${(top + 4.2).toFixed(1)}, ${(r - 1.6).toFixed(1)} ${(top + 4.4).toFixed(1)}, ${(r - 2.0).toFixed(1)} ${(top + 2.2).toFixed(1)}`,
+          `Q ${cx.toFixed(1)} ${(top + 1.6).toFixed(1)}, ${(l + 1.4).toFixed(1)} ${(top + 2.4).toFixed(1)}`,
+          `C ${(l + 0.5).toFixed(1)} ${(top + 3.6).toFixed(1)}, ${l.toFixed(1)} ${(top + 3.2).toFixed(1)}, ${l.toFixed(1)} ${(top + 1.8).toFixed(1)} Z`
+        ].join(" ");
+      }
+      case "H": {
+        /* Two tall posts on left & right with a dip in the middle, like reference H */
+        const l1 = x + w * 0.04;
+        const r1 = x + w * 0.38;
+        const l2 = x + w * 0.62;
+        const r2 = x + w * 0.96;
+        const p1 = [
+          `M ${l1.toFixed(1)} ${(capY + 1.6).toFixed(1)}`,
+          `C ${l1.toFixed(1)} ${(capY - 4.2).toFixed(1)}, ${r1.toFixed(1)} ${(capY - 4.4).toFixed(1)}, ${r1.toFixed(1)} ${(capY + 1.4).toFixed(1)}`,
+          `C ${r1.toFixed(1)} ${(capY + 4.6).toFixed(1)}, ${(r1 - 2.2).toFixed(1)} ${(capY + 4.8).toFixed(1)}, ${(r1 - 2.6).toFixed(1)} ${(capY + 2.0).toFixed(1)}`,
+          `Q ${((l1 + r1) / 2).toFixed(1)} ${(capY + 1.4).toFixed(1)}, ${(l1 + 2.0).toFixed(1)} ${(capY + 2.2).toFixed(1)}`,
+          `C ${(l1 + 0.8).toFixed(1)} ${(capY + 4.2).toFixed(1)}, ${l1.toFixed(1)} ${(capY + 3.8).toFixed(1)}, ${l1.toFixed(1)} ${(capY + 1.6).toFixed(1)} Z`
+        ].join(" ");
+        const p2 = [
+          `M ${l2.toFixed(1)} ${(capY + 1.4).toFixed(1)}`,
+          `C ${l2.toFixed(1)} ${(capY - 4.0).toFixed(1)}, ${r2.toFixed(1)} ${(capY - 4.2).toFixed(1)}, ${r2.toFixed(1)} ${(capY + 1.6).toFixed(1)}`,
+          `C ${(r2 + 0.4).toFixed(1)} ${(capY + 4.4).toFixed(1)}, ${(r2 - 1.8).toFixed(1)} ${(capY + 4.6).toFixed(1)}, ${(r2 - 2.2).toFixed(1)} ${(capY + 2.0).toFixed(1)}`,
+          `Q ${((l2 + r2) / 2).toFixed(1)} ${(capY + 1.2).toFixed(1)}, ${(l2 + 1.8).toFixed(1)} ${(capY + 2.0).toFixed(1)}`,
+          `C ${(l2 + 0.6).toFixed(1)} ${(capY + 3.6).toFixed(1)}, ${l2.toFixed(1)} ${(capY + 3.2).toFixed(1)}, ${l2.toFixed(1)} ${(capY + 1.4).toFixed(1)} Z`
+        ].join(" ");
+        return `${p1} ${p2}`;
+      }
+      case "d": {
+        /* Lower bowl on left (xY), tall ascender on right (capY) */
+        const bl = x + w * 0.06;
+        const br = x + w * 0.62;
+        const sl = x + w * 0.60;
+        const sr = x + w * 0.96;
+        const bowl = [
+          `M ${bl.toFixed(1)} ${(xY + 2.4).toFixed(1)}`,
+          `C ${(bl + 0.5).toFixed(1)} ${(xY - 3.6).toFixed(1)}, ${(br - 0.5).toFixed(1)} ${(xY - 3.8).toFixed(1)}, ${br.toFixed(1)} ${(xY + 1.6).toFixed(1)}`,
+          `Q ${((bl + br) / 2).toFixed(1)} ${(xY + 1.0).toFixed(1)}, ${(bl + 2.2).toFixed(1)} ${(xY + 2.8).toFixed(1)}`,
+          `C ${(bl + 1.2).toFixed(1)} ${(xY + 5.2).toFixed(1)}, ${bl.toFixed(1)} ${(xY + 4.8).toFixed(1)}, ${bl.toFixed(1)} ${(xY + 2.4).toFixed(1)} Z`
+        ].join(" ");
+        const stem = [
+          `M ${sl.toFixed(1)} ${(capY + 1.5).toFixed(1)}`,
+          `C ${sl.toFixed(1)} ${(capY - 4.0).toFixed(1)}, ${sr.toFixed(1)} ${(capY - 4.2).toFixed(1)}, ${sr.toFixed(1)} ${(capY + 1.6).toFixed(1)}`,
+          `C ${(sr + 0.4).toFixed(1)} ${(capY + 4.6).toFixed(1)}, ${(sr - 1.6).toFixed(1)} ${(capY + 4.8).toFixed(1)}, ${(sr - 2.0).toFixed(1)} ${(capY + 2.0).toFixed(1)}`,
+          `Q ${((sl + sr) / 2).toFixed(1)} ${(capY + 1.2).toFixed(1)}, ${sl.toFixed(1)} ${(capY + 1.5).toFixed(1)} Z`
+        ].join(" ");
+        return `${bowl} ${stem}`;
+      }
+      case "m": {
+        /* Two rounded arches at x-height with a gentle dip and a side drip */
+        const l = x + w * 0.04;
+        const mid = x + w * 0.52;
+        const r = x + w * 0.97;
+        return [
+          `M ${l.toFixed(1)} ${(xY + 1.8).toFixed(1)}`,
+          `C ${(l + 1).toFixed(1)} ${(xY - 4.2).toFixed(1)}, ${(mid - 2).toFixed(1)} ${(xY - 4.4).toFixed(1)}, ${mid.toFixed(1)} ${(xY - 1.6).toFixed(1)}`,
+          `C ${(mid + 2).toFixed(1)} ${(xY - 4.5).toFixed(1)}, ${(r - 1).toFixed(1)} ${(xY - 4.0).toFixed(1)}, ${r.toFixed(1)} ${(xY + 2.0).toFixed(1)}`,
+          `C ${(r + 0.4).toFixed(1)} ${(xY + 5.2).toFixed(1)}, ${(r - 1.8).toFixed(1)} ${(xY + 5.4).toFixed(1)}, ${(r - 2.3).toFixed(1)} ${(xY + 2.2).toFixed(1)}`,
+          `Q ${(mid + 3).toFixed(1)} ${(xY + 0.6).toFixed(1)}, ${mid.toFixed(1)} ${(xY + 1.6).toFixed(1)}`,
+          `Q ${(l + 4).toFixed(1)} ${(xY + 0.8).toFixed(1)}, ${(l + 2.0).toFixed(1)} ${(xY + 2.4).toFixed(1)}`,
+          `C ${(l + 0.8).toFixed(1)} ${(xY + 4.4).toFixed(1)}, ${l.toFixed(1)} ${(xY + 3.8).toFixed(1)}, ${l.toFixed(1)} ${(xY + 1.8).toFixed(1)} Z`
+        ].join(" ");
+      }
+      default: {
+        /* Rounded x-height letters like 'a' */
+        const l = x + w * 0.06;
+        const r = x + w * 0.94;
+        const cx = x + w * 0.5;
+        return [
+          `M ${l.toFixed(1)} ${(xY + 2.2).toFixed(1)}`,
+          `C ${(l + 1).toFixed(1)} ${(xY - 4.0).toFixed(1)}, ${(r - 1).toFixed(1)} ${(xY - 4.2).toFixed(1)}, ${r.toFixed(1)} ${(xY + 2.0).toFixed(1)}`,
+          `C ${(r + 0.3).toFixed(1)} ${(xY + 4.8).toFixed(1)}, ${(r - 1.8).toFixed(1)} ${(xY + 5.0).toFixed(1)}, ${(r - 2.2).toFixed(1)} ${(xY + 2.2).toFixed(1)}`,
+          `Q ${cx.toFixed(1)} ${(xY + 0.8).toFixed(1)}, ${(l + 2.0).toFixed(1)} ${(xY + 2.6).toFixed(1)}`,
+          `C ${(l + 0.8).toFixed(1)} ${(xY + 4.6).toFixed(1)}, ${l.toFixed(1)} ${(xY + 4.2).toFixed(1)}, ${l.toFixed(1)} ${(xY + 2.2).toFixed(1)} Z`
+        ].join(" ");
+      }
+    }
+  }
+
+  function buildNameSnowCaps() {
+    if (!active) return;
+    const h1 = document.getElementById("profile-name");
+    if (!h1) return;
+
+    removeNameSnowCaps();
+
+    const textNode = Array.from(h1.childNodes).find(
+      (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0
+    );
+    if (!textNode) return;
+
+    const h1Rect = h1.getBoundingClientRect();
+    if (!h1Rect.width || !h1Rect.height) return;
+
+    const text = textNode.textContent;
+    const range = document.createRange();
+    const paths = [];
+
+    for (let i = 0; i < text.length; i += 1) {
+      const ch = text[i];
+      if (/\s/.test(ch)) continue;
+      range.setStart(textNode, i);
+      range.setEnd(textNode, i + 1);
+      const rect = range.getBoundingClientRect();
+      if (!rect.width || !rect.height) continue;
+      const relX = rect.left - h1Rect.left;
+      const d = buildLetterCapPath(ch, relX, rect.width, h1Rect.height);
+      if (d) paths.push(d);
+    }
+
+    if (!paths.length) return;
+
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "winter-snow-caps");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("viewBox", `0 0 ${h1Rect.width.toFixed(1)} ${h1Rect.height.toFixed(1)}`);
+
+    const defs = document.createElementNS(SVG_NS, "defs");
+    const grad = document.createElementNS(SVG_NS, "linearGradient");
+    grad.setAttribute("id", "winter-snow-cap-grad");
+    grad.setAttribute("x1", "0");
+    grad.setAttribute("y1", "0");
+    grad.setAttribute("x2", "0");
+    grad.setAttribute("y2", "1");
+
+    const stops = [
+      ["0%", "#ffffff"],
+      ["58%", "#eef8ff"],
+      ["88%", "#c9e6fa"],
+      ["100%", "#9fd0f2"]
+    ];
+    stops.forEach(([offset, color]) => {
+      const stop = document.createElementNS(SVG_NS, "stop");
+      stop.setAttribute("offset", offset);
+      stop.setAttribute("stop-color", color);
+      grad.appendChild(stop);
+    });
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    paths.forEach((d) => {
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", d);
+      path.setAttribute("fill", "url(#winter-snow-cap-grad)");
+      svg.appendChild(path);
+    });
+
+    h1.appendChild(svg);
+  }
+
+  /*
+   * --------------------------------------------------------------------------
    * LOOP & LIFECYCLE MANAGEMENT
    * --------------------------------------------------------------------------
    */
@@ -548,6 +745,7 @@
     resizeTimer = window.setTimeout(() => {
       if (!active) return;
       initScene();
+      buildNameSnowCaps();
       if (reducedMotionQuery.matches || !running) {
         drawFrame(0, false);
       }
@@ -622,6 +820,12 @@
       pointerActive = false;
       wavePulse = -1;
       initScene();
+      buildNameSnowCaps();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (active) buildNameSnowCaps();
+        });
+      }
       bindListeners();
       drawFrame(0, false);
       if (!reducedMotionQuery.matches && !document.hidden) {
@@ -638,6 +842,7 @@
       clearTimeout(resizeTimer);
       resizeTimer = null;
       unbindListeners();
+      removeNameSnowCaps();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (fctx && frontCanvas) {
