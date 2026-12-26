@@ -526,8 +526,8 @@
 
   function buildLetterCapPath(ch, x, w, h) {
     /* Vertical anchors relative to h1 line-height box (Inter 700, line-height 1.2) */
-    const capY = h * 0.175; /* Top of capitals & ascenders (A, l, i, H, d-stem) */
-    const xY = h * 0.365;   /* Top of lowercase x-height (a, m, d-bowl) */
+    const capY = h * 0.145; /* Top edge of capitals & ascenders (A, l, i, H, d-stem) */
+    const xY = h * 0.315;   /* Top edge of lowercase x-height (a, m, d-bowl) */
 
     switch (ch) {
       case "A": {
