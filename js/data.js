@@ -46,6 +46,15 @@ const PORTFOLIO_DATA = {
     "I keep a bunch of public repositories on GitHub — terminal games, computer vision apps, small AI assistants, and Windows utilities.",
   projects: [
     {
+      title: "Year Planner",
+      year: "2026",
+      description:
+        "A calm, offline-first Android app for planning your year from big goals down to monthly milestones and daily tasks. You can keep different areas of life in separate workspaces, switch between year, month, week, and day views, track your progress over time, and keep everything in plain Markdown files on your phone — with optional backups and reminders.",
+      stack: ["Kotlin", "Jetpack Compose", "Android", "Markdown"],
+      repoUrl: "https://github.com/alihammad-exe/personal-year-planner",
+      liveUrl: ""
+    },
+    {
       title: "Pacman CMD",
       year: "2026",
       description:
