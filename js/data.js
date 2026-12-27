@@ -46,6 +46,15 @@ const PORTFOLIO_DATA = {
     "I keep a bunch of public repositories on GitHub — terminal games, computer vision apps, small AI assistants, and Windows utilities.",
   projects: [
     {
+      title: "BroTimer",
+      year: "2026",
+      description:
+        "A lightweight terminal timer built with plain Python — nothing extra to install. It handles countdowns, a stopwatch, Pomodoro sessions, and quick presets, with switchable ASCII fonts, colorful themes, live keyboard controls, and optional terminal animations.",
+      stack: ["Python", "CLI", "ASCII Art", "Pomodoro"],
+      repoUrl: "https://github.com/alihammad-exe/BroTimer",
+      liveUrl: ""
+    },
+    {
       title: "Year Planner",
       year: "2026",
       description:
