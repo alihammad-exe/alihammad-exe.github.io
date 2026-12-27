@@ -49,7 +49,7 @@ const PORTFOLIO_DATA = {
       title: "Year Planner",
       year: "2026",
       description:
-        "An offline-first Android year planner built with Kotlin and Jetpack Compose around plain Markdown files you actually own. It follows a top-down flow from annual goals to monthly milestones and daily tasks across separate workspaces, with Year/Month/Week/Day calendar views, progress snapshots, optional two-way folder sync for Obsidian, and ZIP backups.",
+        "A calm, offline-first Android app for planning your year from big goals down to monthly milestones and daily tasks. You can keep different areas of life in separate workspaces, switch between year, month, week, and day views, track your progress over time, and keep everything in plain Markdown files on your phone — with optional backups and reminders.",
       stack: ["Kotlin", "Jetpack Compose", "Android", "Markdown"],
       repoUrl: "https://github.com/alihammad-exe/personal-year-planner",
       liveUrl: ""
