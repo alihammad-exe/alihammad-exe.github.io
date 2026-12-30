@@ -46,6 +46,15 @@ const PORTFOLIO_DATA = {
     "I keep a bunch of public repositories on GitHub — terminal games, computer vision apps, small AI assistants, and Windows utilities.",
   projects: [
     {
+      title: "Quill",
+      year: "2026",
+      description:
+        "A clean, Android PDF reader built to do more than just open files. It keeps the tools you actually need in one place — merging, splitting, compressing, annotating, and creating PDFs and a lot more right from your phone.",
+      stack: ["Kotlin", "Jetpack Compose", "Android", "PDF"],
+      repoUrl: "https://github.com/alihammad-exe/Quill",
+      liveUrl: ""
+    },
+    {
       title: "BroTimer",
       year: "2026",
       description:
